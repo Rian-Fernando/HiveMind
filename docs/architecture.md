@@ -1,6 +1,6 @@
 # Architecture
 
-HiveMind is a single Next.js 15 App Router application on Vercel, backed by
+HiveMind is a single Next.js 16 App Router application on Vercel, backed by
 Supabase Postgres, with two interchangeable AI providers. There is no separate
 backend service and no build step outside `next build`.
 
@@ -18,7 +18,7 @@ flowchart LR
     P["Pitchers"]
   end
 
-  subgraph App["Next.js 15 · Vercel"]
+  subgraph App["Next.js 16 · Vercel"]
     R["/api/rooms<br/>/api/ideas<br/>/api/votes"]
     PR["/api/progress<br/>masks every row"]
     G["/api/generate<br/>/api/deepdive"]

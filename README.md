@@ -50,7 +50,7 @@ flowchart LR
     P["Pitchers<br/>one idea each"]
   end
 
-  subgraph App["Next.js 15 · Vercel"]
+  subgraph App["Next.js 16 · Vercel"]
     API["API routes<br/>service-role only"]
     MASK["Privacy masking"]
   end
@@ -129,7 +129,7 @@ rooms leak by arithmetic and that the operator can always read raw pitches.
 
 | Layer | Choice | Free tier |
 |---|---|---|
-| Frontend + API | Next.js 15 (App Router), React 19 on Vercel | Hobby, free |
+| Frontend + API | Next.js 16 (App Router), React 19 on Vercel | Hobby, free |
 | Database + realtime | Supabase Postgres | 500 MB, Realtime included |
 | AI — primary | Google Gemini | free API tier, no card |
 | AI — fallback | Groq (gpt-oss-120b) | free API tier, no card |
@@ -219,6 +219,25 @@ docs/
   architecture.md             trust boundaries, exactly-once generation, AI layer
   privacy-model.md            the four modes, enforcement points, and the limits
 ```
+
+## Keeping it alive
+
+This app went quietly dead once: Supabase paused the free project after a week
+of inactivity, and because the landing page is static it kept serving 200s
+while every room was broken. Nothing announced it for ten weeks.
+
+`/api/health` now does a real read against Postgres and reports what it finds.
+A [scheduled workflow](.github/workflows/uptime.yml) hits it every half hour,
+opens an issue when the check fails, closes it on recovery, and goes red in the
+Actions tab. Because the probe touches the database, it also keeps the free
+project from being considered idle — so it prevents the failure as well as
+reporting it. It deliberately does not call Gemini or Groq: those have daily
+free-tier quotas, and a monitor has no business spending them.
+
+One caveat is worth knowing. GitHub disables scheduled workflows after about 60
+days with no repository activity, which is exactly the silence this is meant to
+watch. Any push re-arms it; pair it with a free external checker on the same URL
+if the repository is going to sit untouched.
 
 ## Discoverability (SEO + GEO)
 

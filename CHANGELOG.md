@@ -6,7 +6,31 @@ All notable changes to HiveMind are documented here. The format is based on
 
 ## [Unreleased]
 
-Maintenance pass after an idle period.
+### Added
+- `/api/health` — a liveness probe that does a real read against Postgres,
+  plus a scheduled workflow that hits it every half hour, opens an issue
+  when it fails and closes it on recovery. The probe touching the database
+  also keeps Supabase from treating the free project as idle, which is what
+  caused the original outage. It does not call the AI providers, so it
+  spends no free-tier quota.
+
+### Fixed
+- Neither AI call had a timeout. With Gemini's free tier returning 503
+  under load, a request hung until Vercel's 60s cap killed it and the
+  fallback barely got a turn — generation took over two minutes and
+  returned nothing. Both providers now have explicit budgets (22s and 25s)
+  that fail over fast and fit inside the platform ceiling; a real run now
+  completes in about 27 seconds including the failover.
+
+### Security
+- Upgraded to Next 16, taking the audit to zero. Next 15.5.29 cleared a
+  critical image-optimization RCE and four other advisories; the last two
+  reached the postcss 8.4.31 that Next 15 pins internally, which Next 16
+  replaces with 8.5.23. No code changes were needed for the major.
+
+---
+
+Earlier maintenance pass after an idle period.
 
 ### Fixed
 - Groq fallback was dead: `llama-3.3-70b-versatile` has been decommissioned,
