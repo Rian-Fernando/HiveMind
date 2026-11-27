@@ -18,6 +18,11 @@ on:
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
+    inputs:
+      url:
+        description: "Override the URL to probe (used to rehearse the alert path)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -43,8 +48,11 @@ jobs:
         run: |
           set +e
           # one retry, so a single transient blip doesn't raise an alarm
+          target="${{ inputs.url }}"
+          [ -z "$target" ] && target="$HEALTH_URL"
+          echo "probing $target"
           for attempt in 1 2; do
-            body=$(curl -sS --max-time 30 -w '\n%{http_code}' "$HEALTH_URL" 2>&1)
+            body=$(curl -sS --max-time 30 -w '\n%{http_code}' "$target" 2>&1)
             code=$(printf '%s' "$body" | tail -n1)
             payload=$(printf '%s' "$body" | sed '$d')
             if [ "$code" = "200" ]; then break; fi
