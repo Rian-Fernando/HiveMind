@@ -14,6 +14,18 @@ const GEMINI_MODEL = "gemini-flash-latest";
 const GROQ_MODEL = "openai/gpt-oss-120b";
 
 /**
+ * Per-provider timeouts. Vercel caps these functions at 60s, so a hanging
+ * provider must not be allowed to eat the whole budget — otherwise the
+ * fallback never gets a turn and the caller just waits for the platform to
+ * kill the request. 22 + 25 leaves comfortable headroom inside 60.
+ *
+ * This is not hypothetical: Gemini's free tier returns 503 "high demand"
+ * under load, and without a deadline the request simply hung.
+ */
+const GEMINI_TIMEOUT_MS = 22_000;
+const GROQ_TIMEOUT_MS = 25_000;
+
+/**
  * `label` is already privacy-masked by the caller: real name for public
  * participants, "Anonymous #k" for name-hidden ones. The model never
  * sees a hidden participant's real name.
@@ -53,6 +65,7 @@ async function callGemini<T>(prompt: string, responseSchema: object): Promise<T>
           responseSchema,
         },
       }),
+      signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
     }
   );
 
@@ -82,6 +95,7 @@ async function callGroq<T>(prompt: string): Promise<T> {
       response_format: { type: "json_object" },
       temperature: 0.9,
     }),
+    signal: AbortSignal.timeout(GROQ_TIMEOUT_MS),
   });
 
   if (!res.ok) {

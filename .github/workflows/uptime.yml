@@ -1,0 +1,102 @@
+name: Uptime
+
+# Why this exists: the app once went quietly dead for ten weeks. Supabase
+# paused the free project after a week of inactivity, and nothing announced
+# it — the static landing page kept serving 200s while every room was broken.
+#
+# This hits /api/health, which touches Postgres. That both detects the
+# failure and prevents the most likely cause of it, since a scheduled read
+# keeps the free database from being considered idle.
+#
+# CAVEAT worth knowing: GitHub disables scheduled workflows after ~60 days
+# with no repository activity — the exact situation this is meant to cover.
+# Any push re-arms it. For a monitor that survives a long silence regardless,
+# pair this with a free external checker (UptimeRobot and friends) pointed at
+# the same URL.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+env:
+  HEALTH_URL: https://hivemind.rianfernando.com/api/health
+  ISSUE_TITLE: "Uptime: hivemind.rianfernando.com is failing its health check"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe health endpoint
+        id: probe
+        run: |
+          set +e
+          # one retry, so a single transient blip doesn't raise an alarm
+          for attempt in 1 2; do
+            body=$(curl -sS --max-time 30 -w '\n%{http_code}' "$HEALTH_URL" 2>&1)
+            code=$(printf '%s' "$body" | tail -n1)
+            payload=$(printf '%s' "$body" | sed '$d')
+            if [ "$code" = "200" ]; then break; fi
+            [ "$attempt" = "1" ] && sleep 20
+          done
+
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          {
+            echo "payload<<EOF_PAYLOAD"
+            printf '%s\n' "$payload"
+            echo "EOF_PAYLOAD"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "HTTP $code"
+          printf '%s\n' "$payload"
+          [ "$code" = "200" ] && echo "healthy=true" >> "$GITHUB_OUTPUT" || echo "healthy=false" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Open or update an issue when unhealthy
+        if: steps.probe.outputs.healthy == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CODE: ${{ steps.probe.outputs.code }}
+          PAYLOAD: ${{ steps.probe.outputs.payload }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -e
+          existing=$(gh issue list --state open --search "$ISSUE_TITLE in:title" --json number --jq '.[0].number // empty')
+          note=$(printf 'Health check failed with HTTP **%s** at %s.\n\n```\n%s\n```\n\n[Workflow run](%s)\n\nLikely causes, in order: the Supabase project paused or was removed, an environment variable went missing on Vercel, or a deploy failed.' \
+            "$CODE" "$(date -u +'%Y-%m-%d %H:%M UTC')" "${PAYLOAD:-no response body}" "$RUN_URL")
+
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$note"
+            echo "commented on #$existing"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body "$note" --label "" 2>/dev/null \
+              || gh issue create --title "$ISSUE_TITLE" --body "$note"
+            echo "opened a new issue"
+          fi
+
+      - name: Close the issue once healthy again
+        if: steps.probe.outputs.healthy == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -e
+          existing=$(gh issue list --state open --search "$ISSUE_TITLE in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" --comment "Recovered — health check returned 200 at $(date -u +'%Y-%m-%d %H:%M UTC'). [Run]($RUN_URL)"
+            echo "closed #$existing"
+          else
+            echo "healthy, nothing to close"
+          fi
+
+      - name: Fail the run so the Actions tab shows red
+        if: steps.probe.outputs.healthy == 'false'
+        run: exit 1
