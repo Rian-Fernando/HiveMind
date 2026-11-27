@@ -30,6 +30,9 @@ concurrency:
 env:
   HEALTH_URL: https://hivemind.rianfernando.com/api/health
   ISSUE_TITLE: "Uptime: hivemind.rianfernando.com is failing its health check"
+  # This job never checks the repo out, so gh has no git remote to infer
+  # from. GH_REPO tells it which repository to act on.
+  GH_REPO: ${{ github.repository }}
 
 jobs:
   check:
