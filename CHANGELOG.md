@@ -6,7 +6,26 @@ All notable changes to HiveMind are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- Long pitches broke the layout. A single unbroken token — a pasted URL, a
+  keyboard mash — widened the whole page, by 1356px on desktop and 1718px
+  on mobile in testing, because grid and flex tracks size to their
+  min-content and nothing was allowed to shrink below it. `min-w-0` on the
+  tracks plus wrapping on every piece of user- and AI-authored text brings
+  all five routes to zero horizontal overflow at both 1280px and 390px.
+  Note that `break-words` alone was not enough: it wraps text visually but
+  does not lower an element's min-content width, so the track stayed wide.
+- The presenter header could not fit a phone; it now wraps and scales down
+  rather than pushing the room code off-screen.
+
 ### Added
+- Pitches over 280 characters are clamped in the live feed behind a Show
+  more toggle, so one long entry can no longer bury the rest. The clamp and
+  the toggle share a single threshold — clamping without offering the
+  toggle would hide a pitch with no way to read it.
+- The character counter now turns amber near the 600-character limit and
+  red at it, instead of giving no feedback until typing silently stops.
+
 - `/api/health` — a liveness probe that does a real read against Postgres,
   plus a scheduled workflow that hits it every half hour, opens an issue
   when it fails and closes it on recovery. The probe touching the database

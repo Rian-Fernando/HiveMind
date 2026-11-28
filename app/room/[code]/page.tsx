@@ -30,6 +30,8 @@ export default function RoomPage() {
   const [hideIdea, setHideIdea] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // long pitches are clamped in the feed so one essay can't bury the rest
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   // host / generation
   const [genError, setGenError] = useState<string | null>(null);
@@ -272,7 +274,9 @@ export default function RoomPage() {
   return (
     <Shell code={code}>
       <div className="grid gap-10 pb-20 lg:grid-cols-[1fr_360px]">
-        <div>
+        {/* min-w-0: without it the 1fr track is sized to its min-content, so a
+            single long unbroken word in a pitch widens the whole page. */}
+        <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-[0.25em] text-honey">
             {room.event_name}
           </p>
@@ -373,7 +377,15 @@ export default function RoomPage() {
                   required
                   className="w-full resize-none rounded-lg border border-line bg-raise px-4 py-3 leading-relaxed text-snow placeholder:text-fog/50 focus:border-honey focus:outline-none"
                 />
-                <p className="mt-1 text-right text-xs text-fog/50">
+                <p
+                  className={`mt-1 text-right text-xs tabular-nums ${
+                    idea.length >= 600
+                      ? "font-semibold text-red-400"
+                      : idea.length >= 480
+                        ? "text-honey"
+                        : "text-fog"
+                  }`}
+                >
                   {idea.length}/600
                 </p>
               </div>
@@ -444,26 +456,47 @@ export default function RoomPage() {
               <h3 className="text-sm font-semibold uppercase tracking-widest text-fog">
                 Pitches so far
               </h3>
-              <ul className="mt-3 space-y-3">
+              <ul className="mt-3 min-w-0 space-y-3">
                 {participants.map((p) => (
                   <li
                     key={p.id}
-                    className="card-lift rounded-xl border border-line bg-panel px-5 py-4"
+                    className="card-lift min-w-0 rounded-xl border border-line bg-panel px-5 py-4"
                   >
                     <span
                       className={
                         p.label === "Anonymous"
-                          ? "text-sm italic text-fog"
-                          : "text-sm font-semibold text-snow"
+                          ? "break-words text-sm italic text-fog"
+                          : "break-words text-sm font-semibold text-snow"
                       }
                     >
                       {p.label}
                     </span>
                     {p.idea ? (
                       <>
-                        <p className="mt-1 text-sm leading-relaxed text-fog">
+                        <p
+                          className={`mt-1 break-words text-sm leading-relaxed text-fog ${
+                            p.idea.length > LONG_PITCH && !expanded.has(p.id)
+                              ? "line-clamp-6"
+                              : ""
+                          }`}
+                        >
                           {p.idea}
                         </p>
+                        {p.idea.length > LONG_PITCH && (
+                          <button
+                            onClick={() =>
+                              setExpanded((prev) => {
+                                const next = new Set(prev);
+                                if (next.has(p.id)) next.delete(p.id);
+                                else next.add(p.id);
+                                return next;
+                              })
+                            }
+                            className="mt-1 text-xs font-semibold text-honey transition hover:underline"
+                          >
+                            {expanded.has(p.id) ? "Show less" : "Show more"}
+                          </button>
+                        )}
                         <div className="mt-3 flex gap-2">
                           {REACTION_EMOJIS.map((emoji) => {
                             const count = p.reactions[emoji] ?? 0;
@@ -560,6 +593,11 @@ export default function RoomPage() {
     </Shell>
   );
 }
+
+/** Pitches longer than this are clamped in the feed behind a Show more
+ *  toggle. The clamp and the toggle MUST share this threshold — clamping
+ *  without offering the toggle hides a pitch with no way to read it. */
+const LONG_PITCH = 280;
 
 function formatCountdown(ms: number): string {
   const total = Math.ceil(ms / 1000);

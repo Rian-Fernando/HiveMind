@@ -100,7 +100,7 @@ export default function PresentPage() {
     const tallies = votes?.tallies ?? [];
     const maxVotes = tallies.length ? Math.max(...tallies) : 0;
     return (
-      <main className="min-h-screen px-10 py-10">
+      <main className="min-h-screen px-6 py-6 md:px-10 md:py-10">
         <PresentHeader eventName={room.event_name} code={code} />
         <h1 className="mt-6 text-center text-5xl font-bold tracking-tight">
           {room.results.ideas.length} ideas,{" "}
@@ -166,7 +166,7 @@ export default function PresentPage() {
 
   // ── OPEN: giant QR + live counter ────────────────────────────────
   return (
-    <main className="min-h-screen px-10 py-10">
+    <main className="min-h-screen px-6 py-6 md:px-10 md:py-10">
       <PresentHeader eventName={room.event_name} code={code} />
       <div className="mt-10 grid items-center gap-16 lg:grid-cols-2">
         <div className="flex flex-col items-center">
@@ -225,15 +225,15 @@ export default function PresentPage() {
 
 function PresentHeader({ eventName, code }: { eventName: string; code: string }) {
   return (
-    <header className="flex items-center justify-between">
-      <span className="flex items-center gap-3 text-2xl font-bold tracking-tight">
+    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <span className="flex items-center gap-3 text-xl font-bold tracking-tight md:text-2xl">
         <LogoMark size={36} />
         <span>
           Hive<span className="text-honey">Mind</span>
         </span>
       </span>
-      <span className="text-2xl text-fog">{eventName}</span>
-      <span className="rounded-full border-2 border-honey px-5 py-2 text-2xl font-bold tracking-[0.3em] text-honey">
+      <span className="min-w-0 break-words text-lg text-fog md:text-2xl">{eventName}</span>
+      <span className="rounded-full border-2 border-honey px-4 py-1.5 text-lg font-bold tracking-[0.25em] text-honey md:px-5 md:py-2 md:text-2xl md:tracking-[0.3em]">
         {code}
       </span>
     </header>

@@ -227,7 +227,7 @@ export function ResultsView({ room, code, deviceKey, celebrate, submittedCount }
             <article
               key={i}
               style={{ animationDelay: `${i * 130}ms` }}
-              className={`card-lift animate-rise-in flex flex-col rounded-2xl border bg-panel p-7 ${
+              className={`card-lift animate-rise-in flex min-w-0 flex-col rounded-2xl border bg-panel p-7 ${
                 isLeader ? "border-honey/70" : "border-line"
               }`}
             >
@@ -241,15 +241,15 @@ export function ResultsView({ room, code, deviceKey, celebrate, submittedCount }
                   </span>
                 )}
               </div>
-              <h2 className="mt-2 text-2xl font-bold">{fi.title}</h2>
-              <p className="mt-1 font-accent text-lg italic text-honey">{fi.tagline}</p>
-              <p className="mt-4 flex-1 leading-relaxed text-fog">{fi.description}</p>
+              <h2 className="mt-2 text-2xl font-bold break-words">{fi.title}</h2>
+              <p className="mt-1 font-accent text-lg italic text-honey break-words">{fi.tagline}</p>
+              <p className="mt-4 flex-1 leading-relaxed text-fog break-words">{fi.description}</p>
 
               <div className="mt-6 flex flex-wrap gap-2">
                 {fi.elements.map((el, j) => (
                   <span
                     key={j}
-                    className="rounded-full border border-line bg-raise px-3 py-1 text-xs text-fog"
+                    className="max-w-full break-words rounded-full border border-line bg-raise px-3 py-1 text-xs text-fog"
                   >
                     <span
                       className={
@@ -344,8 +344,8 @@ export function ResultsView({ room, code, deviceKey, celebrate, submittedCount }
                 <p className="text-xs font-semibold uppercase tracking-widest text-honey">
                   Build plan
                 </p>
-                <h2 className="mt-1 text-2xl font-bold">{openIdea.title}</h2>
-                <p className="font-accent italic text-honey">{openIdea.tagline}</p>
+                <h2 className="mt-1 text-2xl font-bold break-words">{openIdea.title}</h2>
+                <p className="font-accent italic text-honey break-words">{openIdea.tagline}</p>
               </div>
               <button
                 onClick={closeDive}
@@ -390,7 +390,7 @@ export function ResultsView({ room, code, deviceKey, celebrate, submittedCount }
 
 function DeepDivePanel({ dive }: { dive: DeepDive }) {
   return (
-    <div className="space-y-6 text-sm">
+    <div className="space-y-6 break-words text-sm">
       <p className="leading-relaxed text-snow">{dive.overview}</p>
 
       <Section title="MVP — this is the demo">
