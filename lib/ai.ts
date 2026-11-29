@@ -22,6 +22,16 @@ const GROQ_MODEL = "openai/gpt-oss-120b";
  * This is not hypothetical: Gemini's free tier returns 503 "high demand"
  * under load, and without a deadline the request simply hung.
  */
+/**
+ * Ceiling we ask the models to respect for idea titles. The cards wrap
+ * safely now, so this is about readability rather than layout — a title
+ * should read like a product name, not a sentence.
+ *
+ * Enforced by prompt, not by schema: Groq has no structured-output schema
+ * at all, so the prompt is the only lever that reaches both providers.
+ */
+const MAX_TITLE_CHARS = 28;
+
 const GEMINI_TIMEOUT_MS = 22_000;
 const GROQ_TIMEOUT_MS = 25_000;
 
@@ -185,12 +195,13 @@ Your job:
 1. For EACH person, identify the single most distinctive, interesting element of their pitch (a mechanic, audience, technology, constraint, or theme — not a generic word like "app").
 2. Invent exactly 4 NEW project ideas. Every new idea MUST meaningfully combine at least one element from EVERY person listed above — the point is that the whole group sees their fingerprint in each result.
 3. Keep each idea buildable by a small team during a hackathon: concrete, scoped, and exciting. Avoid vague buzzwords.
+4. Titles must be SHORT: 1-3 words, at most ${MAX_TITLE_CHARS} characters, reading like a product name — "GreenRoom", "SortSpeak", "Ledger of Small Wins". Never a sentence or a description. The tagline carries the explanation; the title does not.
 
 Respond with ONLY valid JSON matching exactly this schema (no markdown, no commentary):
 {
   "ideas": [
     {
-      "title": "short punchy name",
+      "title": "1-3 words, max ${MAX_TITLE_CHARS} characters",
       "tagline": "one-sentence hook",
       "description": "2-4 sentences: what it is, how it works, why it's cool",
       "elements": [

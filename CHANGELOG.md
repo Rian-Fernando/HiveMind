@@ -19,6 +19,12 @@ All notable changes to HiveMind are documented here. The format is based on
   rather than pushing the room code off-screen.
 
 ### Added
+- Idea titles are capped in the prompt at 1-3 words and 28 characters, with
+  worked examples, so they read as product names rather than sentences. The
+  cap lives in the prompt rather than the response schema because Groq has
+  no structured-output schema, and the prompt is the only lever that reaches
+  both providers. Measured across 12 generated titles: longest 12
+  characters, none over the cap, against a 32-character title before.
 - Pitches over 280 characters are clamped in the live feed behind a Show
   more toggle, so one long entry can no longer bury the rest. The clamp and
   the toggle share a single threshold — clamping without offering the
