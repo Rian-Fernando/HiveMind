@@ -30,8 +30,8 @@ flowchart LR
   end
 
   subgraph AI["AI · free tiers"]
-    GEM["Gemini<br/>primary"]
-    GRQ["Groq · gpt-oss-120b<br/>fallback"]
+    GRQ["Groq · gpt-oss-120b<br/>primary"]
+    GEM["Gemini<br/>fallback"]
   end
 
   H --> R
@@ -41,10 +41,10 @@ flowchart LR
   RT -->|"something changed"| Clients
   Clients -->|poll on signal| PR
   PR -->|masked view| Clients
-  G -->|placeholder labels| GEM
-  GEM -.->|rate limited or malformed| GRQ
-  GEM --> G
+  G -->|placeholder labels| GRQ
+  GRQ -.->|rate limited or malformed| GEM
   GRQ --> G
+  GEM --> G
   G -->|"masked results"| DB
 ```
 
@@ -106,13 +106,21 @@ coordination or queue is needed. If the function crashes mid-generation the
 Both providers are called over plain REST, so there is no SDK to keep current.
 Model identifiers are constants at the top of [`lib/ai.ts`](../lib/ai.ts).
 
-- **Gemini** uses `responseSchema` constrained decoding, which guarantees
-  structurally valid JSON. Prompt-only JSON instructions occasionally return
-  malformed output from thinking models, which would waste the primary provider.
-- **Groq** uses `response_format: json_object` and runs the identical prompt.
+- **Groq** leads, using `response_format: json_object`. It answers in a few
+  seconds and is the provider actually carrying traffic.
+- **Gemini** sits behind it, using `responseSchema` constrained decoding, which
+  guarantees structurally valid JSON. It was the primary until Google's free
+  tier began serving sustained 503 "high demand" — which burnt the full timeout
+  on every request before failing over. It is still worth keeping, because
+  Groq's free tier is capped at 8k tokens per minute and a couple of concurrent
+  rooms can reach that, where Gemini has far more headroom.
 - Any failure of the primary — rate limit, outage, missing key, unparseable
   response — falls through to the fallback transparently. Participants never see
   which one served them; the results footer records it.
+- Running the softer-guarantee provider first is deliberate but not free: Groq's
+  JSON mode is a weaker promise than a schema, so every response is parsed and
+  validated before it is accepted, and a malformed reply falls through to
+  Gemini rather than reaching anyone.
 
 Generation runs **once per room**, and a build plan runs **once per idea** and is
 cached in `rooms.results`, so a busy event costs a handful of calls rather than

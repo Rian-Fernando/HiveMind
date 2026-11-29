@@ -18,6 +18,15 @@ All notable changes to HiveMind are documented here. The format is based on
 - The presenter header could not fit a phone; it now wraps and scales down
   rather than pushing the room code off-screen.
 
+### Changed
+- Groq is now the primary AI provider, with Gemini behind it. Google's free
+  tier has been serving sustained 503 "high demand", so Gemini was burning
+  its whole timeout on every request before failing over; Groq answers the
+  same prompt in about four seconds. Gemini stays as the fallback because
+  Groq's free tier is capped at 8k tokens per minute, which concurrent rooms
+  can reach. Both paths were exercised: with a deliberately invalid Groq key
+  the request falls through to Gemini as designed.
+
 ### Added
 - Idea titles are capped in the prompt at 1-3 words and 28 characters, with
   worked examples, so they read as product names rather than sentences. The

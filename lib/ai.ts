@@ -1,7 +1,7 @@
 import { DeepDive, FusedIdea } from "./types";
 
 /**
- * AI generation — primary: Google Gemini (free tier), fallback: Groq (free tier).
+ * AI generation — primary: Groq (free tier), fallback: Google Gemini (free tier).
  * Both are called over plain REST so there are no SDK dependencies.
  * If a model is ever retired, update the constants below.
  */
@@ -17,7 +17,7 @@ const GROQ_MODEL = "openai/gpt-oss-120b";
  * Per-provider timeouts. Vercel caps these functions at 60s, so a hanging
  * provider must not be allowed to eat the whole budget — otherwise the
  * fallback never gets a turn and the caller just waits for the platform to
- * kill the request. 22 + 25 leaves comfortable headroom inside 60.
+ * kill the request. 20 + 25 leaves comfortable headroom inside 60.
  *
  * This is not hypothetical: Gemini's free tier returns 503 "high demand"
  * under load, and without a deadline the request simply hung.
@@ -32,8 +32,8 @@ const GROQ_MODEL = "openai/gpt-oss-120b";
  */
 const MAX_TITLE_CHARS = 28;
 
-const GEMINI_TIMEOUT_MS = 22_000;
-const GROQ_TIMEOUT_MS = 25_000;
+const GROQ_TIMEOUT_MS = 20_000;
+const GEMINI_TIMEOUT_MS = 25_000;
 
 /**
  * `label` is already privacy-masked by the caller: real name for public
@@ -118,24 +118,37 @@ async function callGroq<T>(prompt: string): Promise<T> {
   return extractJson<T>(text);
 }
 
-/** Try Gemini first; fall back to Groq. Throws only if both fail. */
+/**
+ * Try Groq first; fall back to Gemini. Throws only if both fail.
+ *
+ * Groq leads because it is the one actually answering: it returns in a few
+ * seconds, while Gemini's free tier has been serving sustained 503 "high
+ * demand" and burning its whole timeout before failing over. Gemini stays
+ * behind it because Groq's free tier is capped at 8k tokens/minute, which a
+ * couple of concurrent rooms can reach, and Gemini has far more headroom.
+ *
+ * What the order costs: Gemini runs with a responseSchema, so its JSON is
+ * structurally guaranteed, while Groq's json_object mode is a softer
+ * promise. Every response is parsed and validated before it is accepted, so
+ * a malformed Groq reply simply falls through to Gemini.
+ */
 async function withFallback<T>(
   prompt: string,
   responseSchema: object,
   validate: (parsed: T) => void
 ): Promise<{ provider: "gemini" | "groq"; data: T }> {
   try {
-    const data = await callGemini<T>(prompt, responseSchema);
+    const data = await callGroq<T>(prompt);
     validate(data);
-    return { provider: "gemini", data };
-  } catch (geminiErr) {
-    console.warn("Gemini failed, falling back to Groq:", geminiErr);
+    return { provider: "groq", data };
+  } catch (groqErr) {
+    console.warn("Groq failed, falling back to Gemini:", groqErr);
     try {
-      const data = await callGroq<T>(prompt);
+      const data = await callGemini<T>(prompt, responseSchema);
       validate(data);
-      return { provider: "groq", data };
-    } catch (groqErr) {
-      console.error("Groq also failed:", groqErr);
+      return { provider: "gemini", data };
+    } catch (geminiErr) {
+      console.error("Gemini also failed:", geminiErr);
       throw new Error(
         "Both AI providers failed. Check API keys / rate limits and try again."
       );

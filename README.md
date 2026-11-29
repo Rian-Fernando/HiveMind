@@ -61,8 +61,8 @@ flowchart LR
   end
 
   subgraph AI["AI · free tiers"]
-    GEM["Gemini<br/>primary"]
-    GRQ["Groq · gpt-oss-120b<br/>fallback"]
+    GRQ["Groq · gpt-oss-120b<br/>primary"]
+    GEM["Gemini<br/>fallback"]
   end
 
   H --> API
@@ -71,10 +71,10 @@ flowchart LR
   DB --> RT
   RT -->|"content-free ping"| Clients
   Clients -->|"masked view"| MASK
-  API -->|"placeholder labels"| GEM
-  GEM -.->|"rate limit / bad JSON"| GRQ
-  GEM --> MASK
+  API -->|"placeholder labels"| GRQ
+  GRQ -.->|"rate limit / bad JSON"| GEM
   GRQ --> MASK
+  GEM --> MASK
   MASK -->|"credits per privacy choice"| DB
 ```
 
@@ -131,8 +131,8 @@ rooms leak by arithmetic and that the operator can always read raw pitches.
 |---|---|---|
 | Frontend + API | Next.js 16 (App Router), React 19 on Vercel | Hobby, free |
 | Database + realtime | Supabase Postgres | 500 MB, Realtime included |
-| AI — primary | Google Gemini | free API tier, no card |
-| AI — fallback | Groq (gpt-oss-120b) | free API tier, no card |
+| AI — primary | Groq (gpt-oss-120b) | free API tier, no card |
+| AI — fallback | Google Gemini | free API tier, no card |
 | 3D landing | three.js + React Three Fiber | open source, renders on-device |
 | QR codes | `qrcode.react` | generated client-side, no service |
 | Feedback | [Feedex](https://feedex.rianfernando.com) | one script tag, optional |

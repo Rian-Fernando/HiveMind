@@ -9,8 +9,8 @@ any of them.**
 |---|---|---|
 | Hosting & framework | [Next.js](https://nextjs.org) on [Vercel](https://vercel.com) | MIT · Vercel Hobby (free) |
 | Database & realtime | [Supabase](https://supabase.com) (Postgres) | Apache-2.0 client · free tier |
-| AI — primary | [Google Gemini API](https://ai.google.dev) | Google APIs Terms of Service · free tier |
-| AI — fallback | [Groq](https://groq.com)  (gpt-oss-120b) | Groq Terms of Use · free tier |
+| AI — primary | [Groq](https://groq.com) (gpt-oss-120b) | Groq Terms of Use · free tier |
+| AI — fallback | [Google Gemini API](https://ai.google.dev) | Google APIs Terms of Service · free tier |
 | 3D rendering | [three.js](https://threejs.org), [React Three Fiber](https://github.com/pmndrs/react-three-fiber), [drei](https://github.com/pmndrs/drei), [postprocessing](https://github.com/pmndrs/postprocessing) | MIT |
 | Styling | [Tailwind CSS](https://tailwindcss.com) | MIT |
 | QR codes | [qrcode.react](https://github.com/zpao/qrcode.react) | ISC — generated on-device, no service call |
